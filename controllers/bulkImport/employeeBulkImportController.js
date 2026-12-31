@@ -512,6 +512,7 @@ payrollBranch: d.workforceParticipation === 'VIEW_CONTROL' ? null : d.branches[0
             phone: d.phone,
             address: d.address,
             birthDate: d.birthDate ?? null,
+            nationality: d.nationality || null,
             salary: d.salary,
 currency: d.currency,
 nationalIdEnc: d.nationalIdEnc || null,
@@ -1248,7 +1249,7 @@ exports.downloadEmployeeImportTemplate = async (req, res) => {
       'Is Night Shift', 'Work Timezone',
       'Employment Start Date', 'Original Employment Start Date',
       'Workforce Participation',
-      'Admin Scope Type', 'Admin Scope Branches','Birth Date','Employee Code','Currency','National ID'
+      'Admin Scope Type', 'Admin Scope Branches','Birth Date','Employee Code','Currency','National ID','Nationality',
     ];
     ws.addRow(headers);
     ws.getRow(1).height = 22;

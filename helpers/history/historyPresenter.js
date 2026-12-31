@@ -17,7 +17,8 @@ const FIELD_LABELS = {
   managedDepartment: 'Department Management',
   employeeCode: 'Employee Code', payrollBranch: 'Payroll Branch',
 paymentMethod: 'Payment Method', bankAccount: 'Bank Account (IBAN)',
- nationalId: 'National ID',
+ nationalId: 'National ID',nationality: 'Nationality',
+ employmentType: 'Employment Type',
 };
 const SOURCE_LABELS = { admin: 'Admin', bulk_import: 'Bulk Import', system: 'System' };
 

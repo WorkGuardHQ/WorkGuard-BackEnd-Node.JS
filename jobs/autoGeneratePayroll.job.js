@@ -162,6 +162,7 @@ async function generateWithRetry(
        { allowanceCtx }
       );
     } catch (err) {
+      
       if (attempt === retries) {
         throw err;
       }

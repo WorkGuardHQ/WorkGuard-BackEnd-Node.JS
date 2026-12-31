@@ -1154,6 +1154,11 @@ const endTz =
         '',
       ],
 ['Salary Advances (deducted)', fmtNum(pr.advances?.total ?? 0), '', ''],
+
+['Tax & Insurance', fmtNum(pr.statutory.total), 'Employer Share', fmtNum(pr.statutory.employer)],
+...pr.statutory.insurance.map((i) => [`↳ ${i.name}`, fmtNum(i.employee), 'Employer', fmtNum(i.employer)]),
+...(pr.statutory.tax ? [['↳ Income Tax', fmtNum(pr.statutory.tax.amount), 'Taxable', fmtNum(pr.statutory.tax.monthTaxable)]] : []),
+
       [
         'System Calculated Net',
         fmtNum(pr.netSalaryBeforeAdjustment ?? pr.netSalary),

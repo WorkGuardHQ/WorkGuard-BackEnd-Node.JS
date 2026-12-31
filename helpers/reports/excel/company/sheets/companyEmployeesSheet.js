@@ -428,6 +428,9 @@ const HEADERS = [
   'Holiday\nDays', 'Remote\nDays', 'Onsite\nDays', 'Original\nHire\nDate',
   'Salary\nAdvances',
   'Outstanding\nAdvances',
+  'Tax &\nInsurance',
+   'Employer\nShare',
+
 ];
 
 const COL_WIDTHS = [
@@ -465,12 +468,15 @@ const COL_WIDTHS = [
   16, // 28 Original Hire Date
   14, // 29 Salary Advances
   14, //30 advancesOutstanding
+  
+16,
+ 16,
 ];
 
 const COL = HEADERS.length; // 27
 
 // Currency columns (1-based): Base Salary, Total Ded., OT, Bonus, Net Salary
-const CURRENCY_COLS = [18, 20, 21, 22, 23, 24, 30, 31];
+const CURRENCY_COLS = [18, 20, 21, 22, 23, 24, 30, 31, 32, 33];
 
 /* ─────────────────────────────────────────────
    BUILD DATA ROW
@@ -546,6 +552,8 @@ emp.originalEmploymentStartDate
   pay.advances?.total ?? 0,   // 30
   emp.advancesOutstanding ?? 0,   // 31
 
+pay.statutory?.total ?? 0, 
+pay.statutory?.employer ?? 0,
 
   ]);
 
@@ -674,6 +682,9 @@ function buildTotalsRow(ws, employees) {
     fmtNum(employees.reduce((s, e) => s + (e.payroll?.advances?.total ?? 0), 0)),   // 30
 
     fmtNum(employees.reduce((s, e) => s + (e.advancesOutstanding ?? 0), 0)),   // 31
+
+    fmtNum(employees.reduce((s, e) => s + (e.payroll?.statutory?.total ?? 0), 0)),
+   fmtNum(employees.reduce((s, e) => s + (e.payroll?.statutory?.employer ?? 0), 0)),
 
   ]);
 

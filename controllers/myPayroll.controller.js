@@ -26,8 +26,8 @@ const MAX_LIMIT        = 24;
 const LIST_SELECT = [
   'period', 'status', 'timezone', 'approvedAt',
   'baseSalary', 'netSalary',
-  'deductions.total', 'overtime.total', 'bonus.total','advances.total', 'allowances.total',
-  'manualAdjustment.amount',
+  'deductions.total', 'overtime.total', 'bonus.total','advances.total', 'allowances.total','statutory.employeeTotal',
+  'manualAdjustment.amount','currency'
 ].join(' ');
 
 const DETAIL_SELECT = [
@@ -46,6 +46,7 @@ const DETAIL_SELECT = [
   'allowances.breakdown.amount',
   'allowances.breakdown.inputs.fullAmount', 'allowances.breakdown.inputs.factor',
   'allowances.breakdown.inputs.days', 'allowances.breakdown.inputs.unpaidDays',
+'statutory.employeeTotal', 'statutory.insurance.name', 'statutory.insurance.employee', 'statutory.tax.amount',
 
   'advances.total', 'advances.breakdown.dueAmount',
 'advances.breakdown.deductedAmount', 'advances.breakdown.carriedAmount',
@@ -82,6 +83,7 @@ const toListDTO = (r) => ({
   status:     r.status,
   timezone:   r.timezone || 'UTC',
   approvedAt: r.approvedAt || null,
+  currency: r.currency || null,
   baseSalary: n(r.baseSalary),
   netSalary:  n(r.netSalary),
   deductions: { total: n(r.deductions?.total) },
@@ -89,6 +91,7 @@ const toListDTO = (r) => ({
   bonus:      { total: n(r.bonus?.total) },
   advances: { total: n(r.advances?.total) },
   allowances: { total: n(r.allowances?.total) },
+  statutory: { total: n(r.statutory?.employeeTotal) },
 
   manualAdjustment: n(r.manualAdjustment?.amount),
 });
@@ -131,7 +134,11 @@ const toDetailDTO = (r) => ({
       .slice(0, MAX_ALLOWANCE_ITEMS)
       .map(toAllowanceItemDTO),
   },
-
+statutory: {
+  total: n(r.statutory?.employeeTotal),
+  insurance: (r.statutory?.insurance || []).map((i) => ({ name: i.name, amount: n(i.employee) })),
+  tax: n(r.statutory?.tax?.amount),
+},
 advances: {
   total: n(r.advances?.total),
   items: (Array.isArray(r.advances?.breakdown) ? r.advances.breakdown : []).map((i) => ({
@@ -352,7 +359,7 @@ exports.getMyPayrollDaily = async (req, res) => {
       user:     req.user._id,
       status:   'approved',
     })
-        .select('period timezone audit.daily bonus.total bonus.breakdown allowances.total allowances.breakdown.code allowances.breakdown.name allowances.breakdown.calcMethod allowances.breakdown.value allowances.breakdown.amount allowances.breakdown.inputs.fullAmount allowances.breakdown.inputs.factor allowances.breakdown.inputs.days allowances.breakdown.inputs.unpaidDays')
+        .select('period timezone audit.daily bonus.total bonus.breakdown allowances.total allowances.breakdown.code allowances.breakdown.name allowances.breakdown.calcMethod allowances.breakdown.value allowances.breakdown.amount allowances.breakdown.inputs.fullAmount allowances.breakdown.inputs.factor allowances.breakdown.inputs.days allowances.breakdown.inputs.unpaidDays statutory.employeeTotal statutory.insurance.name statutory.insurance.employee statutory.tax.amount')
       .maxTimeMS(QUERY_TIMEOUT_MS)
       .lean();
 
@@ -379,6 +386,7 @@ exports.getMyPayrollDaily = async (req, res) => {
       },
       timezone: run.timezone || 'UTC',
       days,
+      monthlyStatutory: toDetailDTO(run).statutory,
       monthlyBonus: toMonthlyBonusDTO(run.bonus),
       monthlyAllowances: {
         total: n(run.allowances?.total),

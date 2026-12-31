@@ -40,6 +40,7 @@ const { buildPayrollRunDoc } = require('../helpers/payroll/buildPayrollRunDoc');
 
 const { loadAllowanceContext } = require('../helpers/allowances/allowanceContext');
 
+const { loadStatutoryContext } = require('../helpers/statutory/statutoryContext');
 
 const BULK_BATCH_SIZE = 10; // parallel workers في الـ bulk generate
 
@@ -157,6 +158,9 @@ const payrollShapeFromRun = (run) => ({
   bonus:      run.bonus,
   advances:   run.advances || { total: 0, breakdown: [] },
   allowances: run.allowances || { total: 0, breakdown: [] },
+
+  statutory: run.statutory || null,
+
 currency: run.currency || null,
   netSalary:  run.netSalary, // النهائي (شامل أي Manual Adjustment)
   netSalaryBeforeAdjustment: run.netSalaryBeforeAdjustment ?? run.netSalary,
@@ -200,12 +204,15 @@ async function approveRunInTransaction({ tenantId, runId, actorId }) {
       outcome = null; // withTransaction ممكن يعيد الـ callback
 
       const run = await PayrollRun.findOne({ _id: runId, tenantId })
-        .select(REFRESH_SELECT)
+        // .select(REFRESH_SELECT)
+        .select(`${REFRESH_SELECT} statutory.stale`)
         .session(session)
         .lean();
 
       if (!run)                  { outcome = { status: 'not_found' }; return; }
       if (run.status !== 'draft'){ outcome = { status: 'not_draft' }; return; }
+
+      if (run.statutory?.stale) { outcome = { status: 'statutory_stale' }; return; }
 
       const mismatched = await findAdvanceMismatches({ tenantId, runs: [run], session });
       if (mismatched.size)       { outcome = { status: 'mismatch', run }; return; }
@@ -367,6 +374,8 @@ exports.previewPayroll = async (req, res) => {
     res.json({ preview: true, locked: false, payroll, meta: { timezone: req.tenantTimezone } });
 
   } catch (err) {
+    if (err.name === 'StatutoryError') return res.status(422).json({ code: err.code, message: err.message });
+
     console.error('[Payroll] previewPayroll error:', err);
     res.status(500).json({ message: 'Failed to calculate payroll preview' });
   }
@@ -558,6 +567,8 @@ const run = await PayrollRun.create(doc);
 return res.status(201).json({ payrollRun: run });
 
   } catch (err) {
+    if (err.name === 'StatutoryError') return res.status(422).json({ code: err.code, message: err.message });
+
     console.error('[Payroll] generatePayroll error:', err);
     res.status(500).json({ message: 'Failed to generate payroll' });
   }
@@ -671,6 +682,10 @@ if (toProcess.length) {
     Branch.find({ tenantId: req.tenantId }).select('_id name timezone').lean(),
   ]);
   calcCtx = { tenant: tenantDoc, branchesById: new Map(branchRows.map(b => [String(b._id), b])) };
+  
+  calcCtx.statutoryCtx = await loadStatutoryContext({ tenantId: req.tenantId, year: y, month: m });
+
+
 }
 
     // ── process in parallel batches ──
@@ -990,6 +1005,12 @@ exports.approvePayroll = async (req, res) => {
       case 'not_draft':
         return res.status(400).json({ message: 'Payroll already approved' });
 
+      case 'statutory_stale':
+        return res.status(409).json({
+        code: 'STATUTORY_STALE',
+        message: 'Tax or insurance settings changed. Regenerate this payroll before approving.',
+  });
+
       case 'mismatch': {
         // السلف اتغيرت بعد الـ generate → نحدّثها في الـ draft والأدمن يراجع الرقم الجديد
         const refreshed = await refreshDraftRunAdvances({ tenantId: req.tenantId, run: out.run });
@@ -1127,7 +1148,7 @@ exports.listPayrollRuns = async (req, res) => {
 
     const [runs, total] = await Promise.all([
       PayrollRun.find(query)
-        .select('user period status baseSalary deductions.total overtime.total bonus.total advances.total allowances.total netSalary manualAdjustment.amount manualAdjustment.reason policyTimeline.policyId policyTimeline.version approvedAt generatedAt timezone currency')
+        .select('user period status baseSalary deductions.total overtime.total bonus.total advances.total allowances.total netSalary manualAdjustment.amount manualAdjustment.reason policyTimeline.policyId policyTimeline.version approvedAt generatedAt timezone currency statutory.employeeTotal statutory.stale statutory.warnings')
 
         .populate({ path: 'user', select: 'name email branches departments',
           populate: [

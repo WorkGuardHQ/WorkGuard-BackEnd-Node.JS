@@ -15,6 +15,9 @@ const { NID_RE, normalizeNid, sealNid } = require('../nationalId');
 const scrubRaw = (r) => (r['National ID'] ? { ...r, 'National ID': '***' } : r);
 
 
+
+
+
 const VALID_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 // ✅ حتى 5000 صف في الملف الواحد — أعلى من كده يفضل الشركة تقسّم الملف
 // لملفين لسهولة المراجعة والتصحيح، مش قيد تقني بحت
@@ -215,6 +218,8 @@ const seenCodesInFile = new Set();
 const birth = parseBirthDate(String(raw['Birth Date'] ?? '').trim());
 if (birth.error) push('Birth Date', birth.error);
 
+const nationality = String(raw['Nationality'] ?? '').trim().toUpperCase() || null;
+if (nationality && !/^[A-Z]{2}$/.test(nationality)) push('Nationality', 'Use a 2-letter code (EG, SA)');
 
 // ── Employee Code (اختياري، فاضي = تلقائي) ──
 const codeInput = normalizeEmployeeCode(String(raw['Employee Code'] ?? ''));
@@ -281,6 +286,7 @@ if (!isViewControl && !currency) push('Currency', 'Company currency is not set: 
       name, email, role,currency,
       employeeCode: isViewControl ? null : (codeInput || null),
       branches: branchIds,
+      nationality,
       departments: deptIds,
       phone: String(raw['Phone'] || '').trim() || undefined,
       address: String(raw['Address'] || '').trim() || undefined,

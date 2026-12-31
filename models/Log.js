@@ -5,6 +5,13 @@ const tenantPlugin = require('../plugins/tenant.plugin');
 
 
 const LOG_ACTIONS = [
+
+  'createStatutoryScheme',
+  'cancelStatutoryScheme',
+  'createStatutoryAssignment',
+  'cancelStatutoryAssignment',
+  'updateStatutoryProfile',
+
   'viewOwnPayroll',
 
 

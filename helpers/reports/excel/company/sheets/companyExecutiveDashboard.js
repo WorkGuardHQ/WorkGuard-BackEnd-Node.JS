@@ -174,6 +174,8 @@ module.exports = function buildCompanyExecutiveDashboard(wb, report) {
     : '—';
 
   writeCardGrid([
+    { label: 'Tax & Insurance (Employees)', value: fmtNum(t.statutoryTotal ?? 0), color: 'FEE2E2' },
+{ label: 'Employer Contributions', value: fmtNum(t.employerContributions ?? 0), color: 'EDE9FE' },
     // { label: 'Total Base Salary',   value: fmtNum(t.baseSalary      ?? 0), color: 'DBEAFE' },
     { label: 'Total Net Salary',    value: fmtNum(t.netSalary       ?? 0), color: 'D1FAE5' },
     { label: 'Total Deductions',    value: fmtNum(t.totalDeductions ?? 0), color: 'FEE2E2' },

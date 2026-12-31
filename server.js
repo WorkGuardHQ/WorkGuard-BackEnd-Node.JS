@@ -65,6 +65,7 @@ const bulkImportRoutes = require('./routes/bulkImport.routes');
 const salaryAdvanceRoutes = require('./routes/salaryAdvance.routes');
 const allowanceTypeRoutes = require('./routes/allowanceType.routes');
 const allowanceRoutes     = require('./routes/allowance.routes');
+const statutoryRoutes =require('./routes/statutory.routes');
 const attachmentRoutes = require('./routes/attachment.routes');
 const tenantEmailRoutes = require('./routes/tenantEmail.routes')
 
@@ -247,6 +248,8 @@ app.use('/api/overtime-entries', overtimeEntryRoutes);
 app.use('/api/bonus-policies', bonusPolicyRoutes);
 app.use('/api/allowance-types', allowanceTypeRoutes);
 app.use('/api/allowances',      allowanceRoutes);
+app.use('/api/statutory', statutoryRoutes);
+
 app.use('/api/reports', companyReportRoutes);
 app.use('/api/attachments', attachmentRoutes);
 

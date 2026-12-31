@@ -68,6 +68,11 @@ const {
   withAvatar, withAvatars, buildAvatar, deleteStoredAvatar,
 } = require('../services/profilePicture.service');
 
+
+const StatutoryAssignment = require('../models/StatutoryAssignment');
+const normNat = (v) => (v ? String(v).toUpperCase() : null);
+const badNat = (v) => !!v && !/^[A-Z]{2}$/i.test(v);
+
 // ─────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────
@@ -289,7 +294,8 @@ exports.getUserById = async (req, res) => {
       return res.status(400).json({ message: 'Invalid id' });
 
     const user = await User.findOne({ _id: requestedId, tenantId: req.tenantId })
-      .select('-password')
+      .select(scopeGuard.isGlobalAdmin(req.user) ? '-password +hasDisability' : '-password')
+
       .populate('branches')
       .populate('departments', 'name _id')
       .populate('adminScope.branches', 'name')  // ✅ ده اللي بيخلي الفروع تظهر بالاسم
@@ -397,7 +403,7 @@ exports.addUser = async (req, res) => {
       isNightShift, isFullyRemote,
       workforceParticipation,
       employmentStartDate: employmentStartDateInput,
-      originalEmploymentStartDate: originalEmploymentStartDateInput,employeeCode, payrollBranch, paymentMethod, iban
+      originalEmploymentStartDate: originalEmploymentStartDateInput,employeeCode, payrollBranch, paymentMethod, iban,nationality ,employmentType ,hasDisability 
     } = req.body;
 
     /* ───────── 1) Sync validation (بدون DB) ───────── */
@@ -421,6 +427,11 @@ exports.addUser = async (req, res) => {
     }
     const birth = parseBirthDate(birthDate);
 if (birth.error) return res.status(400).json({ message: birth.error });
+
+if (badNat(nationality)) return res.status(400).json({ message: 'Invalid nationality' });
+
+if (employmentType && !['FULL_TIME', 'PART_TIME', 'TEMPORARY'].includes(employmentType))
+  return res.status(400).json({ message: 'Invalid employmentType' });
 
     if (workTimezone && !isValidTimezone(workTimezone)) {
       return res.status(400).json({ message: 'Invalid workTimezone' });
@@ -566,6 +577,9 @@ const autoCode = isViewControl || codeInput ? null : (await allocateEmployeeCode
       name, email: emailNorm, 
       _id: userId,
 
+nationality: normNat(nationality),
+employmentType: employmentType || 'FULL_TIME',
+hasDisability: scopeGuard.isGlobalAdmin(req.user) && hasDisability === true,
 
 employeeCode: isViewControl ? undefined : (codeInput || autoCode),
 payrollBranch: isViewControl ? null : (payrollBranch || branchIds[0] || null),
@@ -1114,7 +1128,7 @@ exports.updateUser = async (req, res) => {
     }
 
     const existingUser = await User.findOne({ _id: id, tenantId: req.tenantId })
-      .select('name branches departments role email phone address salary currency birthDate workStartTime workEndTime workingDaysNames workingHoursPerDay requiredWorkingDays isNightShift allowedTransitMinutes allowRemoteAbsence workforceParticipation currentEmploymentStatus employmentStartDate workTimezone employmentHistory isFullyRemote employeeCode payrollBranch paymentMethod +ibanMasked ')
+      .select('name branches departments role email phone address salary currency birthDate workStartTime workEndTime workingDaysNames workingHoursPerDay requiredWorkingDays isNightShift allowedTransitMinutes allowRemoteAbsence workforceParticipation currentEmploymentStatus employmentStartDate workTimezone employmentHistory isFullyRemote employeeCode payrollBranch paymentMethod +ibanMasked nationality employmentType +hasDisability')
       .lean();
 
     if (!existingUser) {
@@ -1128,12 +1142,12 @@ exports.updateUser = async (req, res) => {
       name, email, branches, workTimezone, role, password,
       departments, phone, address, salary,currency,confirmCurrencyChange,
       requiredWorkingDays, workingDaysNames, workingHoursPerDay,
-      workStartTime, workEndTime,birthDate,
+      workStartTime, workEndTime,birthDate,nationality,
       allowRemoteAbsence, allowedTransitMinutes,
       requireBiometrics, isFullyRemote, isNightShift, adminScope,
       workforceParticipation,
       originalEmploymentStartDate: originalEmploymentStartDateInput,
-      employeeCode, payrollBranch, paymentMethod, iban,
+      employeeCode, payrollBranch, paymentMethod, iban,employmentType ,hasDisability 
     } = req.body;
 
     /* ───────── 1) Sync validation ───────── */
@@ -1145,6 +1159,14 @@ if (birthDate !== undefined) {
   parsedBirth = parseBirthDate(birthDate);
   if (parsedBirth.error) return res.status(400).json({ message: parsedBirth.error });
 }
+
+if (badNat(nationality)) return res.status(400).json({ message: 'Invalid nationality' });
+
+if (employmentType && !['FULL_TIME', 'PART_TIME', 'TEMPORARY'].includes(employmentType))
+  return res.status(400).json({ message: 'Invalid employmentType' });
+
+
+
 
     if (isFullyRemote !== undefined && typeof isFullyRemote !== 'boolean') {
       return res.status(400).json({ message: 'Invalid isFullyRemote value' });
@@ -1334,6 +1356,12 @@ if (currencyBlockers?.[1]) return res.status(409).json({ code: 'OPEN_ADVANCES',
     const changes_extra = [];      // NEW: diffTracked مش بيشوف الـ $unset فبنسجل التغيير يدويًا
     let workforceInclusionNotice = null;
 
+
+    if (employmentType) updateData.employmentType = employmentType;
+    
+if (isGlobal && typeof hasDisability === 'boolean') updateData.hasDisability = hasDisability;
+
+
     if (workforceParticipation === 'INCLUDED' && existingUser.workforceParticipation === 'VIEW_CONTROL') {
       updateData.workforceIncludedAt = new Date();
       workforceInclusionNotice =
@@ -1375,6 +1403,8 @@ if (currencyBlockers?.[1]) return res.status(409).json({ code: 'OPEN_ADVANCES',
     }
 
     if (parsedBirth) updateData.birthDate = parsedBirth.value;
+   
+    if (nationality !== undefined) updateData.nationality = normNat(nationality);
 
      if (currencyChanged) updateData.currency = curNorm;
      
@@ -1488,6 +1518,20 @@ for (const c of changes) {
       await session.abortTransaction();
       return res.status(404).json({ message: 'User not found' });
     }
+
+//     if (changes.some((c) => ['nationality', 'birthDate', 'payrollBranch'].includes(c.field))
+//     && await StatutoryAssignment.exists({ tenantId: req.tenantId, active: true })) {
+//   await PayrollRun.updateMany({ tenantId: req.tenantId, user: id, status: 'draft' },
+//     { $set: { 'statutory.stale': true } }, { session });
+// }
+
+const disabilityChanged = updateData.hasDisability !== undefined
+  && updateData.hasDisability !== !!existingUser.hasDisability;
+if ((disabilityChanged || changes.some((c) => ['nationality', 'birthDate', 'payrollBranch', 'employmentType'].includes(c.field)))
+    && await StatutoryAssignment.exists({ tenantId: req.tenantId, active: true })) {
+  await PayrollRun.updateMany({ tenantId: req.tenantId, user: id, status: 'draft' },
+    { $set: { 'statutory.stale': true } }, { session });
+}
 
     if (changes.length) {
   await EntityHistory.insertMany(

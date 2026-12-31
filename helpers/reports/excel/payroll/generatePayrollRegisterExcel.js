@@ -25,6 +25,7 @@ const MONEY_HEAD = {
   gap: 'Break\nDed.', notEmployed: 'Not Emp.\nDed.', historical: 'Historical\nDed.',
   totalDeductions: 'Total\nDeductions', advances: 'Salary\nAdvances',
   manualAdjustment: 'Manual\nAdjust.', net: 'NET\nSALARY',
+  statutory: 'Tax &\nInsurance',
 };
 
 const TEXT_COLS = [

@@ -145,7 +145,10 @@ rehireDate: Date,
   ],
 
   birthDate: { type: Date, default: null },   // date-only (UTC midnight)
-  
+  nationality: { type: String, uppercase: true, match: /^[A-Z]{2}$/, default: null },
+
+employmentType: { type: String, enum: ['FULL_TIME', 'PART_TIME', 'TEMPORARY'], default: 'FULL_TIME' },
+hasDisability: { type: Boolean, default: false, select: false },
 
   employeeCode:  { type: String, trim: true, uppercase: true, maxlength: 30, default: undefined },
 payrollBranch: { type: mongoose.Schema.Types.ObjectId, ref: 'Branch', default: null },

@@ -144,6 +144,18 @@ allowances: {
   breakdown: [{ type: mongoose.Schema.Types.Mixed }],
 },
 
+
+statutory: {
+  employeeTotal: { type: Number, default: 0 },
+  employerTotal: { type: Number, default: 0 },
+  insurance: [{ type: mongoose.Schema.Types.Mixed }],
+  tax:       { type: mongoose.Schema.Types.Mixed, default: null },
+  codes:     [{ type: String }],
+  ytd:       { type: mongoose.Schema.Types.Mixed, default: null },
+  warnings:  [{ type: String }],
+  stale:     { type: Boolean, default: false },
+},
+
 details: {
   paidLeaveDays:      { type: Number, default: 0 },
   approvedUnpaidDays: { type: Number, default: 0 },

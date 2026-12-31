@@ -51,7 +51,7 @@ payrollBranch: payroll.payrollBranch ?? idOf(user?.branches?.[0]) ?? null,
     bonus:      payroll.bonus,
     allowances: payroll.allowances || { total: 0, breakdown: [] },
     advances:   payroll.advances   || { total: 0, breakdown: [] },
-
+    statutory:  payroll.statutory,
     netSalary: payroll.netSalary,
     // currency: user.currency || null,
     // currency:payroll.currency ?? user.currency,

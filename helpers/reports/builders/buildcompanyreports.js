@@ -355,6 +355,7 @@ function normaliseStoredPayroll(run) {
       total: run.advances?.total ?? 0, breakdown: run.advances?.breakdown ?? []
      },
      allowances: { total: run.allowances?.total ?? 0 },   // total فقط على مستوى الشركة (الـ breakdown هيبوّظ حجم الـ JSON)
+statutory: { total: run.statutory?.employeeTotal ?? 0, employer: run.statutory?.employerTotal ?? 0, tax: run.statutory?.tax?.amount ?? 0 },
 
     details: {
       paidLeaveDays:      run.details?.paidLeaveDays      ?? 0,
@@ -383,6 +384,9 @@ function emptyCompanyTotals() {
     notEmployedDeduction: 0,
     historicalDeduction: 0,
     manualAdjustmentTotal: 0,
+statutoryTotal: 0, 
+taxTotal: 0,
+ employerContributions: 0,
 
 totalGapMinutes: 0,
 totalGapDeductionMinutes: 0,
@@ -440,6 +444,9 @@ totals.manualAdjustmentTotal +=
     totals.bonusTotal          += payroll.bonus?.total    ?? 0;
     totals.advancesTotal += payroll.advances?.total ?? 0;
     totals.allowancesTotal += payroll.allowances?.total ?? 0;
+totals.statutoryTotal += payroll.statutory.total;
+totals.taxTotal += payroll.statutory.tax;
+totals.employerContributions += payroll.statutory.employer;
 
     totals.expectedWorkingDays += payroll.expectedWorkingDays;
     totals.actualWorkingDays   += payroll.actualWorkingDays;
@@ -1138,6 +1145,8 @@ eligibleMonths:   0,
               bonus:        { total: 0 },
               advances: { total: 0 },
               allowances: { total: 0 },
+              statutory: { total: 0, employer: 0, tax: 0 },
+
               expectedWorkingDays: 0,
               actualWorkingDays:   0,
               manualAdjustmentTotal: 0,
@@ -1188,6 +1197,9 @@ ep.deductions.historical += mp.deductions.historical ?? 0;
           ep.allowances.total += mp.allowances?.total ?? 0;
 
           ep.advances.total += mp.advances?.total ?? 0;
+ep.statutory.total += mp.statutory?.total ?? 0;
+ep.statutory.employer += mp.statutory?.employer ?? 0;
+ep.statutory.tax += mp.statutory?.tax ?? 0;
 
           ep.expectedWorkingDays   += mp.expectedWorkingDays   ?? 0;
           ep.actualWorkingDays     += mp.actualWorkingDays     ?? 0;

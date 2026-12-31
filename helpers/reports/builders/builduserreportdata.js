@@ -102,6 +102,11 @@ function normalisePayrollRun(run) {
     allowances: { total: run.allowances?.total ?? 0, breakdown: run.allowances?.breakdown ?? [] },
     
     advances: { total: run.advances?.total ?? 0, breakdown: run.advances?.breakdown ?? [] },
+
+    statutory: { total: run.statutory?.employeeTotal ?? 0, employer: run.statutory?.employerTotal ?? 0,
+  insurance: run.statutory?.insurance ?? [], tax: run.statutory?.tax ?? null },
+
+  
     details: { paidLeaveDays: run.details?.paidLeaveDays ?? 0, approvedUnpaidDays: run.details?.approvedUnpaidDays ?? 0, absences: run.details?.absences ?? 0, lateDeductionDays: run.details?.lateDeductionDays ?? 0 },
     policyTimeline: run.policyTimeline ?? [],
     audit: {

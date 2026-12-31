@@ -10,7 +10,7 @@ const MAX_RUNS = 5000;
 const MONEY_KEYS = [
   'base', 'allowances', 'overtime', 'bonus',
   'absence', 'late', 'earlyLeave', 'transit', 'gap', 'notEmployed', 'historical',
-  'totalDeductions', 'advances', 'manualAdjustment', 'net',
+  'totalDeductions','statutory', 'advances', 'manualAdjustment', 'net',
 ];
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
@@ -21,7 +21,7 @@ const RUN_SELECT = [
   'baseSalary', 'netSalary', 'deductions', 'overtime.total', 'bonus.total',
   'allowances.total', 'advances.total', 'manualAdjustment.amount',
   'employeeSnapshot.name', 'employeeSnapshot.email',
-  'employeeSnapshot.branches', 'employeeSnapshot.departments',
+  'employeeSnapshot.branches', 'employeeSnapshot.departments','statutory.employeeTotal',
 ].join(' ');
 
 function buildRow(run, user, branchNames, exportedBefore) {
@@ -50,6 +50,7 @@ function buildRow(run, user, branchNames, exportedBefore) {
       transit: d.transit || 0, gap: d.gap || 0, notEmployed: d.notEmployed || 0,
       historical: d.historical || 0,
       totalDeductions: d.total || 0,
+      statutory: run.statutory?.employeeTotal || 0,
       advances: run.advances?.total || 0,
       manualAdjustment: run.manualAdjustment?.amount || 0,
       net: run.netSalary || 0,

@@ -29,6 +29,10 @@ const { partialMonthFactor } = require('./payroll/partialMonthFactor');
 const { loadAllowanceContext }  = require('./allowances/allowanceContext');
 const { resolveUserAllowances } = require('./allowances/resolveUserAllowances');
 const { calcAllowances }        = require('./allowances/calcAllowances');
+
+const { loadStatutoryContext, applyStatutory } = require('./statutory/statutoryContext');
+
+
 /* ============================================================
    🔁 Decision Resolver — SOURCE OF TRUTH
 ============================================================ */
@@ -1363,8 +1367,30 @@ const allowances = calcAllowances(
   /* =========================
      🧮 Net Salary
   ========================= */
-  const netBeforeAdvances =
-  baseSalary - totalDeductions + totalOvertimeAmount + totalBonusAmount + allowances.total;
+  // const netBeforeAdvances =
+  // baseSalary - totalDeductions + totalOvertimeAmount + totalBonusAmount + allowances.total;
+
+
+  const statutoryCtx = options.statutoryCtx
+  || await loadStatutoryContext({ tenantId, year, month });
+
+const statutory = await applyStatutory({
+  ctx: statutoryCtx, tenantId, user, employmentRatio,
+  earnings: {
+    baseSalary,
+    attendanceDeductions: totalDeductions,
+    overtime: totalOvertimeAmount,
+    bonus: totalBonusAmount,
+    allowances: allowances.breakdown,
+  },
+});
+
+const netBeforeAdvances =
+  baseSalary - totalDeductions + totalOvertimeAmount + totalBonusAmount
+  + allowances.total - statutory.employeeTotal;
+
+if (netBeforeAdvances < 0 && statutory.codes.length) statutory.warnings.push('NET_NEGATIVE');
+
 
 const advances = await calcAdvanceDeductions({
   tenantId, userId, year, month, available: netBeforeAdvances,
@@ -1434,6 +1460,8 @@ currency: user.currency || null,
 payrollBranch: user.payrollBranch || user.branches?.[0] || null,
 
 allowances: { total: Number(allowances.total.toFixed(2)), breakdown: allowances.breakdown },
+
+statutory,
 
     netSalary: Number(netSalary.toFixed(2)),
     bonusPolicySnapshot,

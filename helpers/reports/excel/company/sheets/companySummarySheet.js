@@ -254,6 +254,9 @@ ws.views = [
 
     ['Total Allowances', fmtNum(t.allowancesTotal ?? 0), '', ''],
 
+    ['Tax & Insurance (employee)', fmtNum(t.statutoryTotal ?? 0), 'Employer Contributions', fmtNum(t.employerContributions ?? 0)],
+['↳ Income Tax', fmtNum(t.taxTotal ?? 0), '', ''],
+
     ['↳ Absence Ded.',      fmtNum(t.absenceDeduction ?? 0), '',                ''],
     ['↳ Late Ded.',         fmtNum(t.lateDeduction    ?? 0), '',                ''],
     ['↳ Early Leave Ded.',  fmtNum(t.earlyDeduction   ?? 0), '',                ''],
