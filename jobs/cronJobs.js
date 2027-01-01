@@ -17,10 +17,10 @@ const retryBulkImportBilling = require('./retryBulkImportBilling.job');
 const L = require('../helpers/storage/attachmentLifecycle');
 const safe = (name, fn) => async () => { try { const n = await fn(); if (n) console.log(`[attachments:${name}]`, n); } catch (e) { console.error(`[attachments:${name}]`, e.message); } };
 
-cron.schedule('*/30 * * * *', safe('cleanupPending', L.cleanupPending));
-cron.schedule('15 3 * * *',  safe('markExpired',     L.markExpired));
-cron.schedule('45 3 * * *',  safe('purgeDue',        L.purgeDue));
-cron.schedule('30 4 * * 0',  safe('reconcile',       L.reconcileUsage));
+// cron.schedule('*/30 * * * *', safe('cleanupPending', L.cleanupPending));
+// cron.schedule('15 3 * * *',  safe('markExpired',     L.markExpired));
+// cron.schedule('45 3 * * *',  safe('purgeDue',        L.purgeDue));
+// cron.schedule('30 4 * * 0',  safe('reconcile',       L.reconcileUsage));
 
 /* ============================================================
    Cron State
@@ -384,6 +384,20 @@ async function startCron() {
       }
     )
   );
+  
+    const attachmentJobs = [
+    ['*/30 * * * *', 'cleanupPending', L.cleanupPending],
+    ['15 3 * * *',   'markExpired',    L.markExpired],
+    ['45 3 * * *',   'purgeDue',       L.purgeDue],
+    ['30 4 * * 0',   'reconcile',      L.reconcileUsage],
+  ];
+
+  for (const [expr, name, fn] of attachmentJobs) {
+    tasks.push(cron.schedule(expr, safe(name, fn), { timezone: 'UTC' }));
+  }
+
+ // تعويض الأيام الفايتة عند تشغيل السيرفر
+  runJob('attendanceCatchUp', ensureDailyAttendanceSummaryJob.catchUp);
   
   console.log(
     `[Cron] Cron jobs scheduled successfully — ${tasks.length} tasks registered`

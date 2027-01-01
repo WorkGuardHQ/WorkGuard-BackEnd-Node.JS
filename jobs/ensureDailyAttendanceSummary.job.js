@@ -28,6 +28,7 @@
 const User = require('../models/User');
 const Log = require('../models/Log');
 const Tenant = require('../models/Tenant');
+const PayrollRun = require('../models/PayrollRun');
 
 const recalculateDayForUser =
   require('../helpers/recalculateDayForUser');
@@ -666,3 +667,76 @@ module.exports = async function ensureDailyAttendanceSummary() {
 
 
 
+const MAX_CATCHUP_DAYS = 7;
+
+async function catchUp() {
+  const users = await User.find({ ...workforceFilter() })
+    .select('_id tenantId')
+    .lean();
+
+  const byTenant = new Map();
+  for (const u of users) {
+    const key = String(u.tenantId || 'global');
+    if (!byTenant.has(key)) byTenant.set(key, []);
+    byTenant.get(key).push(u);
+  }
+
+  for (const [key, tenantUsers] of byTenant) {
+    const tenantId = tenantUsers[0].tenantId || null;
+    const tenant = tenantId
+      ? await Tenant.findById(tenantId).select('timezone').lean()
+      : null;
+    const timezone = tenant?.timezone || 'UTC';
+
+    const last = await Log.findOne({
+      tenantId,
+      action: 'ensure_daily_attendance_summary',
+      status: { $in: ['success', 'warning'] },
+      'metadata.processingDate': { $exists: true },
+    })
+      .sort({ 'metadata.processingDate': -1 })
+      .lean();
+
+    if (!last) continue; // مفيش تاريخ سابق نبدأ منه
+
+    const today = normalizeDay(new Date(), timezone);
+
+    // من الأقدم للأحدث
+    for (let back = MAX_CATCHUP_DAYS; back >= 1; back--) {
+      const targetDate = new Date(today);
+      targetDate.setUTCDate(targetDate.getUTCDate() - back);
+      const processingDate = targetDate.toISOString().slice(0, 10);
+
+      if (processingDate <= last.metadata.processingDate) continue;
+
+            const lockedIds = await PayrollRun.find({
+        tenantId,
+        user: { $in: tenantUsers.map(u => u._id) },
+        'period.year': targetDate.getUTCFullYear(),
+        'period.month': targetDate.getUTCMonth() + 1,
+        status: 'approved',
+      }).distinct('user');
+
+      const locked = new Set(lockedIds.map(String));
+
+      const results = await runWithConcurrency(
+        tenantUsers.filter(u => !locked.has(String(u._id))),
+        RECONCILE_CONCURRENCY,
+        user => recalculateDayForUser(user._id, tenantId, new Date(targetDate))
+      );
+
+      const failedUsers = results.filter(r => r?.success === false && r.error).length;
+
+      await Log.create({
+        tenantId,
+        action: 'ensure_daily_attendance_summary',
+        status: failedUsers ? 'warning' : 'success',
+        metadata: { processingDate, timezone, failedUsers, catchUp: true },
+      });
+
+      console.log(`[EnsureSummary][CATCHUP] tenant=${key} date=${processingDate} failed=${failedUsers}`);
+    }
+  }
+}
+
+module.exports.catchUp = catchUp;
